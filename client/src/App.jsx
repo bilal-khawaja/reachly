@@ -180,8 +180,8 @@ function Crm({ onLogout, guest }) {
           </NavigationMenu>
           <div className="flex-1" />
           <Button
-            className="shadow-[0_6px_14px_-4px_rgb(15_23_42/0.45),0_2px_4px_rgb(15_23_42/0.2)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_20px_-4px_rgb(15_23_42/0.5),0_3px_6px_rgb(15_23_42/0.2)] active:translate-y-0 active:shadow-[0_2px_4px_rgb(15_23_42/0.3)] dark:shadow-[0_6px_16px_-4px_rgb(0_0_0/0.7)] dark:hover:shadow-[0_10px_22px_-4px_rgb(0_0_0/0.8)] dark:active:shadow-[0_2px_4px_rgb(0_0_0/0.6)]"
-            onClick={() => setEditing({})}>+ Add business</Button>
+            className="shadow-[0_6px_14px_-4px_rgb(15_23_42/0.45),0_2px_4px_rgb(15_23_42/0.2)] transition-[scale,translate,box-shadow,background-color] duration-300 ease-out hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 hover:shadow-[0_10px_20px_-4px_rgb(15_23_42/0.5),0_3px_6px_rgb(15_23_42/0.2)] active:scale-100 active:shadow-[0_2px_4px_rgb(15_23_42/0.3)] dark:shadow-[0_6px_16px_-4px_rgb(0_0_0/0.7)] dark:hover:shadow-[0_10px_22px_-4px_rgb(0_0_0/0.8)] dark:active:shadow-[0_2px_4px_rgb(0_0_0/0.6)]"
+            onClick={() => setEditing({})}>Add business</Button>
           <Button variant="outline" size="icon" onClick={logout} aria-label={guest ? 'Exit trial' : 'Log out'} title={guest ? 'Exit trial' : 'Log out'}><LogOut /></Button>
           <ThemeToggle />
         </div>
