@@ -135,6 +135,8 @@
     }
   html {
     @apply font-sans overflow-hidden;
+    /* UI was designed at 80% browser zoom; scale rem-based sizes to match */
+    font-size: 80%;
     }
 }
 :root { --blue: #0485F7; }

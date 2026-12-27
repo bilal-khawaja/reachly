@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 import importer
 from auth import current_user, router as auth_router
 from db import cursor
+from jobs import router as jobs_router
 from validators import clean_email, clean_phone, clean_website
 
 Status = Literal["new", "contacted", "replied", "meeting_scheduled", "proposal_sent", "won", "lost"]
@@ -351,6 +352,7 @@ def delete_meeting(mid: int, user: dict = Depends(current_user)):
 
 app.include_router(auth_router)
 app.include_router(protected)
+app.include_router(jobs_router)
 
 
 if (DIST / "index.html").exists():

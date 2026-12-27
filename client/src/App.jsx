@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useDeferredValue, memo } from 'react';
+import { useEffect, useState, useCallback, useDeferredValue } from 'react';
 import { api, STATUSES, label } from './api.js';
 import { guestHasData, isGuest, leaveGuest } from './guest.js';
 import BusinessForm from './BusinessForm.jsx';
@@ -12,32 +12,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, navigationMenuTriggerStyle } from '@/components/ui/navigation-menu';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronDown, Download, LogOut, Pencil, Trash2 } from 'lucide-react';
+import { Download, LogOut, Pencil, Trash2 } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Notice from './Notice.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
-import { SelectCombo } from './ComboField.jsx';
+import FadeScroll from './FadeScroll.jsx';
+import InlineSelect from './InlineSelect.jsx';
+import JobHunt from './JobHunt.jsx';
 import { cn } from '@/lib/utils';
 
 const STATUS_OPTIONS = STATUSES.map((s) => ({ value: s, label: label(s) }));
 const fmt = (d) => (d ? new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—');
-
-const StatusCell = memo(function StatusCell({ id, status, onChange }) {
-  const [active, setActive] = useState(false);
-  if (active) {
-    return (
-      <SelectCombo options={STATUS_OPTIONS} value={status} placeholder="Status" className="[&_input]:text-center"
-        defaultOpen onOpenChange={(o) => { if (!o) setActive(false); }} onChange={(v) => { setActive(false); onChange(id, v); }} />
-    );
-  }
-  return (
-    <button type="button" onClick={() => setActive(true)} aria-label="Change status"
-      className="flex h-8 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-transparent px-2.5 text-sm capitalize transition-colors hover:border-ring dark:bg-input/30">
-      <span className="flex-1 text-center">{label(status)}</span>
-      <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-    </button>
-  );
-});
 
 function axisLock(el) {
   if (!el || el._axisLock) return;
@@ -77,16 +62,11 @@ function Crm({ onLogout, guest }) {
   const [statusTab, setStatusTab] = useState('all');
   const [page, setPage] = useState('clients');
   const [editing, setEditing] = useState(null);
+  const [editingJob, setEditingJob] = useState(null);
   const [scheduling, setScheduling] = useState(null);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState(null);
   const [confirming, setConfirming] = useState(null);
-  const [fade, setFade] = useState({ top: false, bottom: false });
-  const onRowsScroll = useCallback((e) => {
-    const el = e.currentTarget;
-    const top = el.scrollTop > 2, bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
-    setFade((f) => (f.top === top && f.bottom === bottom ? f : { top, bottom }));
-  }, []);
   const notify = useCallback((type, title, description) => setNotice({ type, title, description }), []);
   const closeNotice = useCallback(() => setNotice(null), []);
   const setError = useCallback((msg) => msg && notify('error', 'Something went wrong', msg), [notify]);
@@ -168,7 +148,7 @@ function Crm({ onLogout, guest }) {
             <NavigationMenuList className="gap-6">
               <NavigationMenuItem>
                 <NavigationMenuLink href="#clients" active={page === 'clients'} aria-current={page === 'clients' ? 'page' : undefined} className={navLink('clients')} onClick={(e) => { e.preventDefault(); setPage('clients'); }}>
-                  Dashboard
+                  Outreach
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
@@ -176,12 +156,19 @@ function Crm({ onLogout, guest }) {
                   Meetings
                 </NavigationMenuLink>
               </NavigationMenuItem>
+              {!guest && (
+                <NavigationMenuItem>
+                  <NavigationMenuLink href="#jobs" active={page === 'jobs'} aria-current={page === 'jobs' ? 'page' : undefined} className={navLink('jobs')} onClick={(e) => { e.preventDefault(); setPage('jobs'); }}>
+                    Job Hunt
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              )}
             </NavigationMenuList>
           </NavigationMenu>
           <div className="flex-1" />
           <Button
             className="shadow-[0_6px_14px_-4px_rgb(15_23_42/0.45),0_2px_4px_rgb(15_23_42/0.2)] transition-[scale,translate,box-shadow,background-color] duration-300 ease-out hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 hover:shadow-[0_10px_20px_-4px_rgb(15_23_42/0.5),0_3px_6px_rgb(15_23_42/0.2)] active:scale-100 active:shadow-[0_2px_4px_rgb(15_23_42/0.3)] dark:shadow-[0_6px_16px_-4px_rgb(0_0_0/0.7)] dark:hover:shadow-[0_10px_22px_-4px_rgb(0_0_0/0.8)] dark:active:shadow-[0_2px_4px_rgb(0_0_0/0.6)]"
-            onClick={() => setEditing({})}>Add business</Button>
+            onClick={() => (page === 'jobs' ? setEditingJob({}) : setEditing({}))}>{page === 'jobs' ? 'Add job' : 'Add business'}</Button>
           <Button variant="outline" size="icon" onClick={logout} aria-label={guest ? 'Exit trial' : 'Log out'} title={guest ? 'Exit trial' : 'Log out'}><LogOut /></Button>
           <ThemeToggle />
         </div>
@@ -238,9 +225,7 @@ function Crm({ onLogout, guest }) {
             </div>
 
             <div className="rounded-lg border bg-card">
-              <div className="relative" onScrollCapture={(e) => onRowsScroll({ currentTarget: e.target })}
-                ref={(el) => { axisLock(el); const vp = el?.querySelector('[data-slot=scroll-area-viewport]'); if (vp) onRowsScroll({ currentTarget: vp }); }}>
-              <ScrollArea className="max-h-[70vh] [&>[data-slot=scroll-area-viewport]]:max-h-[70vh]">
+              <FadeScroll onElement={axisLock}>
               <Table className="min-w-max">
                 <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
                   <TableRow>
@@ -266,7 +251,7 @@ function Crm({ onLogout, guest }) {
                       <TableCell className="capitalize">{r.channel}</TableCell>
                       <TableCell>
                         <div className="w-44">
-                          <StatusCell id={r.id} status={r.status} onChange={changeStatus} />
+                          <InlineSelect id={r.id} label="Status" value={r.status} options={STATUS_OPTIONS} onChange={changeStatus} />
                         </div>
                       </TableCell>
                       <TableCell className={`whitespace-nowrap text-muted-foreground${r.next_meeting ? '' : ' text-center'}`}>{fmt(r.next_meeting)}</TableCell>
@@ -279,11 +264,7 @@ function Crm({ onLogout, guest }) {
                   {!visible.length && <TableRow><TableCell colSpan={selectMode ? 11 : 10} className="py-10 text-center text-muted-foreground">No businesses here yet.</TableCell></TableRow>}
                 </TableBody>
               </Table>
-              <ScrollBar orientation="horizontal" />
-              </ScrollArea>
-              <div aria-hidden className={`pointer-events-none absolute inset-x-0 top-10 z-20 h-8 bg-gradient-to-b from-card to-transparent transition-opacity ${fade.top ? 'opacity-100' : 'opacity-0'}`} />
-              <div aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8 rounded-b-lg bg-gradient-to-t from-card to-transparent transition-opacity ${fade.bottom ? 'opacity-100' : 'opacity-0'}`} />
-              </div>
+              </FadeScroll>
             </div>
           </>
         )}
@@ -312,6 +293,8 @@ function Crm({ onLogout, guest }) {
             </ScrollArea>
           </div>
         )}
+
+        {page === 'jobs' && <JobHunt editing={editingJob} setEditing={setEditingJob} notify={notify} inputClass={input} scrollRef={axisLock} />}
       </main>
 
       <Notice notice={notice} onClose={closeNotice} />

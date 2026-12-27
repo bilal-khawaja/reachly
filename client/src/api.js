@@ -63,6 +63,21 @@ const serverApi = {
   addMeeting: (id, m) => req('POST', `/api/businesses/${id}/meetings`, m),
   toggleMeeting: (id, done) => req('PATCH', `/api/meetings/${id}`, { done }),
   removeMeeting: (id) => req('DELETE', `/api/meetings/${id}`),
+  jobs: () => req('GET', '/api/jobs'),
+  createJob: (j) => req('POST', '/api/jobs', j),
+  updateJob: (id, j) => req('PUT', `/api/jobs/${id}`, j),
+  removeJob: (id) => req('DELETE', `/api/jobs/${id}`),
+  jobImport: {
+    title: 'Import jobs',
+    noun: ['job', 'jobs'],
+    templateName: 'jobs-template.csv',
+    rules: 'Row 1 must be a header with at least Company and Role. Other columns are ignored.',
+    spec: () => req('GET', '/api/jobs/import/spec'),
+    template: () => download('/api/jobs/import/template', 'jobs-template.csv', 'Could not download template'),
+    preview: (file) => upload('/api/jobs/import/preview', file),
+    commit: (file) => upload('/api/jobs/import', file),
+  },
+  exportJobs: () => download('/api/jobs/export', `jobs-${new Date().toISOString().slice(0, 10)}.csv`, 'Could not export jobs'),
 };
 
 const GUEST_ONLY_OK = new Set(Object.keys(guestApi));
@@ -74,3 +89,7 @@ export const STATUSES = ['new', 'contacted', 'replied', 'meeting_scheduled', 'pr
 export const CHANNELS = ['phone', 'whatsapp', 'email', 'instagram', 'linkedin', 'facebook'];
 export const TYPES = ['clinic', 'dental', 'vet', 'hvac', 'plumbing', 'auto repair', 'landscaping', 'restaurant', 'hotel', 'gym', 'school', 'other'];
 export const label = (s) => s.replace(/_/g, ' ');
+
+const toOptions = (values) => values.map((v) => ({ value: v, label: label(v) }));
+export const JOB_STATUS_OPTIONS = toOptions(['not_applied', 'applied', 'emailed', 'followed_up', 'replied', 'interview', 'rejected', 'dead_lead']);
+export const LOCATION_OPTIONS = toOptions(['global', 'local']);

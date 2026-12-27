@@ -99,6 +99,7 @@ function ComboboxContent({
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Positioner
         side={side}
+        collisionAvoidance={{ side: "none" }}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}

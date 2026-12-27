@@ -10,7 +10,18 @@ const Err = ({ children }) => (
   <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">{children}</div>
 );
 
-export default function ImportDialog({ onClose, onImported }) {
+const LEADS = {
+  title: 'Import businesses',
+  noun: ['business', 'businesses'],
+  templateName: 'leads-template.csv',
+  rules: 'Row 1 must be a header using only the allowed columns. Unknown columns are rejected.',
+  spec: () => api.importSpec(),
+  template: () => api.importTemplate(),
+  preview: (file) => api.importPreview(file),
+  commit: (file) => api.importCommit(file),
+};
+
+export default function ImportDialog({ onClose, onImported, source = LEADS }) {
   const [spec, setSpec] = useState(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -18,14 +29,14 @@ export default function ImportDialog({ onClose, onImported }) {
   const [busy, setBusy] = useState(false);
   const input = useRef(null);
 
-  useEffect(() => { api.importSpec().then(setSpec).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { source.spec().then(setSpec).catch((e) => setErr(e.message)); }, []);
 
   async function pick(f) {
     setErr(''); setPreview(null); setFile(null);
     if (!f) return;
     setBusy(true);
     try {
-      setPreview(await api.importPreview(f));
+      setPreview(await source.preview(f));
       setFile(f);
     } catch (e) { setErr(e.message); }
     finally { setBusy(false); if (input.current) input.current.value = ''; }
@@ -33,11 +44,11 @@ export default function ImportDialog({ onClose, onImported }) {
 
   async function confirm() {
     setBusy(true); setErr('');
-    try { onImported(await api.importCommit(file)); }
+    try { onImported(await source.commit(file)); }
     catch (e) { setErr(e.message); setBusy(false); }
   }
 
-  const download = () => api.importTemplate().catch((e) => setErr(e.message));
+  const download = () => source.template().catch((e) => setErr(e.message));
   const cols = spec?.columns ?? [];
   const shown = cols.map((c) => c.name);
 
@@ -45,9 +56,9 @@ export default function ImportDialog({ onClose, onImported }) {
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4" onClick={onClose}>
       <Card className="w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
         <CardHeader>
-          <CardTitle>Import businesses</CardTitle>
+          <CardTitle>{source.title}</CardTitle>
           <CardDescription>
-            Upload a .csv or .xlsx{spec ? ` (max ${spec.max_rows} rows, ${spec.max_mb} MB)` : ''}. Row 1 must be a header using only the allowed columns. Unknown columns are rejected.
+            Upload a .csv or .xlsx{spec ? ` (max ${spec.max_rows} rows, ${spec.max_mb} MB)` : ''}. {source.rules}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -68,7 +79,7 @@ export default function ImportDialog({ onClose, onImported }) {
                 </div>
                 <div className="px-2 py-1 text-center text-[9px] text-muted-foreground">+ {Math.max(cols.length - 3, 0)} more columns</div>
               </button>
-              <span className="max-w-full truncate text-xs font-medium">leads-template.csv</span>
+              <span className="max-w-full truncate text-xs font-medium">{source.templateName}</span>
             </div>
 
             <div className="grid min-w-0 flex-1 gap-3 text-sm">
@@ -136,7 +147,7 @@ export default function ImportDialog({ onClose, onImported }) {
           <div className="flex gap-2">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           <Button type="button" disabled={busy || !file || !preview?.valid} onClick={confirm}>
-            {preview?.valid ? `Import ${preview.valid} business${preview.valid > 1 ? 'es' : ''}` : 'Import'}
+            {preview?.valid ? `Import ${preview.valid} ${source.noun[preview.valid > 1 ? 1 : 0]}` : 'Import'}
           </Button>
           </div>
         </CardFooter>

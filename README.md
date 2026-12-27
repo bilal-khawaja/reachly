@@ -5,7 +5,7 @@ A small CRM for cold outreach. Track businesses you contact (name, phone, option
 Built for one user: log in, work through a list of prospects, move them through the pipeline.
 
 ## Features
-- **Dashboard** with status tabs (New → Contacted → Replied → Meeting scheduled → Proposal sent → Won / Lost)
+- **Outreach** page with status tabs (New → Contacted → Replied → Meeting scheduled → Proposal sent → Won / Lost)
 - Search and filters: name/phone, city, business type, **"No website"** (handy for finding clients who need one)
 - Inline status change, **Select** mode with edit / bulk delete, notes and reminders column
 - **Schedule** meetings with a date picker and time; see all of them on the Meetings page
